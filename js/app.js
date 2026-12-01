@@ -1,5 +1,5 @@
 // ==========================================================================
-// MOTOR LÓGICO CENTRAL - PIXEL VOCACIONAL SPA (CON MINIJUEGOS POR NIVEL)
+// MOTOR LÓGICO CENTRAL - PIXEL VOCACIONAL SPA
 // ==========================================================================
 
 document.addEventListener('DOMContentLoaded', () => {
@@ -547,7 +547,7 @@ document.addEventListener('DOMContentLoaded', () => {
       const btn = document.createElement('button');
       btn.className = 'btn-option';
       btn.innerText = opt;
-      btn.onclick = () => handleAnswer(idx, q);
+      btn.onclick = () => handleAnswer(idx, q, btn);
       container.appendChild(btn);
     });
 
@@ -555,8 +555,21 @@ document.addEventListener('DOMContentLoaded', () => {
     updateQuestionCounter();
   }
 
-  function handleAnswer(selectedIdx, question) {
+  function handleAnswer(selectedIdx, question, selectedBtn) {
     clearTimer();
+
+    // Deshabilitar todos los botones inmediatamente para que no se pueda cambiar la respuesta
+    const allBtns = document.querySelectorAll('.btn-option');
+    allBtns.forEach(btn => {
+      btn.disabled = true;
+      btn.style.pointerEvents = 'none'; // Doble seguridad para navegadores viejos
+    });
+
+    // Resaltar la opción seleccionada
+    if (selectedBtn) {
+      selectedBtn.classList.add(selectedIdx === question.answer ? 'opcion-correcta' : 'opcion-incorrecta');
+    }
+
     const isCorrect = (selectedIdx === question.answer);
 
     if (areaPerformance[question.area]) {

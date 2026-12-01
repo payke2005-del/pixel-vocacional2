@@ -1,5 +1,5 @@
 ﻿// ============================================================
-// MINIJUEGOS MODULARES - PIXEL VOCACIONAL (VERSIÓN FINAL CORREGIDA)
+// MINIJUEGOS MODULARES - PIXEL VOCACIONAL (VERSIÓN FINAL)
 // ============================================================
 
 const Minijuegos = {
@@ -1623,6 +1623,7 @@ class SignalGame {
     this.tolerancia = 0.40;
     this.objetivo.A = parseFloat((0.5 + Math.random() * 1.0).toFixed(1));
     this.objetivo.f = parseFloat((0.5 + Math.random() * 1.0).toFixed(1));
+    this.objetivo.fase = 0;
 
     const wrap = document.createElement('div');
     wrap.className = 'mj-container mj-sg-wrap';
@@ -1648,6 +1649,7 @@ class SignalGame {
       </div>
       <div class="mj-msg" id="mj-sg-msg"></div>
       <button id="mj-sg-iniciar" class="mj-btn">INICIAR JUEGO</button>
+      <button id="mj-sg-comprobar" class="mj-btn" style="display:none;">COMPROBAR SEÑAL</button>
       <button id="mj-sg-reiniciar" class="mj-btn secundario" style="display:none;">REINICIAR</button>
     `;
     this.container.appendChild(wrap);
@@ -1666,18 +1668,19 @@ class SignalGame {
       this.usuario.f = parseFloat(sF.value);
       vA.textContent = this.usuario.A;
       vF.textContent = this.usuario.f;
-      this.dibujar();
+      this.dibujar(false);
       this.actualizarError();
     };
 
     sA.addEventListener('input', actualizar);
     sF.addEventListener('input', actualizar);
 
-    this.dibujar();
+    this.dibujar(false);
 
     this.container.querySelector('#mj-sg-iniciar').addEventListener('click', () => {
       this.juegoIniciado = true;
       this.container.querySelector('#mj-sg-iniciar').style.display = 'none';
+      this.container.querySelector('#mj-sg-comprobar').style.display = 'block';
       sA.disabled = false;
       sF.disabled = false;
       this.inicio = Date.now();
@@ -1692,6 +1695,7 @@ class SignalGame {
       }, 1000);
     });
 
+    this.container.querySelector('#mj-sg-comprobar').addEventListener('click', () => this.finalizar(true));
     this.container.querySelector('#mj-sg-reiniciar').addEventListener('click', () => {
       this.destroy();
       this.start(this.container, this.onComplete, 'principiante');
@@ -1720,6 +1724,7 @@ class SignalGame {
       <div id="mj-sg-pista" class="mj-pista"></div>
       <div class="mj-msg" id="mj-sg-msg"></div>
       <button id="mj-sg-iniciar" class="mj-btn">INICIAR JUEGO</button>
+      <button id="mj-sg-comprobar" class="mj-btn" style="display:none;">COMPROBAR SEÑAL</button>
       <button id="mj-sg-reiniciar" class="mj-btn secundario" style="display:none;">REINICIAR</button>
     `;
     this.container.appendChild(wrap);
@@ -1820,6 +1825,7 @@ class SignalGame {
     this.container.querySelector('#mj-sg-iniciar').addEventListener('click', () => {
       this.juegoIniciado = true;
       this.container.querySelector('#mj-sg-iniciar').style.display = 'none';
+      this.container.querySelector('#mj-sg-comprobar').style.display = 'block';
       slider.disabled = false;
       this.inicio = Date.now();
       let segundos = 20;
@@ -1833,6 +1839,11 @@ class SignalGame {
       }, 1000);
     });
 
+    this.container.querySelector('#mj-sg-comprobar').addEventListener('click', () => {
+      const diff = Math.abs(parseInt(slider.value) - anguloCorrecto);
+      this.finalizarIntermedio(diff <= 5);
+    });
+    
     this.container.querySelector('#mj-sg-reiniciar').addEventListener('click', () => {
       this.destroy();
       this.start(this.container, this.onComplete, 'intermedio');
@@ -1857,6 +1868,7 @@ class SignalGame {
     msg.style.display = 'block';
 
     this.container.querySelector('#mj-sg-iniciar').style.display = 'none';
+    this.container.querySelector('#mj-sg-comprobar').style.display = 'none';
     this.container.querySelector('#mj-sg-reiniciar').style.display = 'block';
 
     if (this.onComplete) {
@@ -1898,6 +1910,7 @@ class SignalGame {
       </div>
       <div class="mj-msg" id="mj-sg-msg"></div>
       <button id="mj-sg-iniciar" class="mj-btn">INICIAR JUEGO</button>
+      <button id="mj-sg-comprobar" class="mj-btn" style="display:none;">COMPROBAR SEÑAL</button>
       <button id="mj-sg-reiniciar" class="mj-btn secundario" style="display:none;">REINICIAR</button>
     `;
     this.container.appendChild(wrap);
@@ -1920,7 +1933,7 @@ class SignalGame {
       vA.textContent = this.usuario.A;
       vF.textContent = this.usuario.f;
       vFase.textContent = this.usuario.fase;
-      this.dibujar();
+      this.dibujar(true);
       this.actualizarError();
     };
 
@@ -1928,11 +1941,12 @@ class SignalGame {
     sF.addEventListener('input', actualizar);
     sFase.addEventListener('input', actualizar);
 
-    this.dibujar();
+    this.dibujar(true);
 
     this.container.querySelector('#mj-sg-iniciar').addEventListener('click', () => {
       this.juegoIniciado = true;
       this.container.querySelector('#mj-sg-iniciar').style.display = 'none';
+      this.container.querySelector('#mj-sg-comprobar').style.display = 'block';
       sA.disabled = false;
       sF.disabled = false;
       sFase.disabled = false;
@@ -1948,13 +1962,14 @@ class SignalGame {
       }, 1000);
     });
 
+    this.container.querySelector('#mj-sg-comprobar').addEventListener('click', () => this.finalizar(true));
     this.container.querySelector('#mj-sg-reiniciar').addEventListener('click', () => {
       this.destroy();
       this.start(this.container, this.onComplete, 'experto');
     });
   }
 
-  dibujar() {
+  dibujar(conBrillo = false) {
     const ctx = this.ctx;
     const w = this.canvas.width;
     const h = this.canvas.height;
@@ -1998,13 +2013,21 @@ class SignalGame {
     const errF = Math.abs(this.usuario.f - this.objetivo.f) / this.objetivo.f;
     const errFase = Math.abs(this.usuario.fase - this.objetivo.fase) / (Math.PI || 1);
     const err = (errA + errF + errFase) / 3;
+    
     let color = '#cc8888';
     if (err <= this.tolerancia) color = '#88cc88';
     else if (err <= this.tolerancia * 2) color = '#cccc88';
+
     ctx.strokeStyle = color;
     ctx.lineWidth = 3;
-    ctx.shadowColor = color;
-    ctx.shadowBlur = 8;
+
+    if (conBrillo) {
+      ctx.shadowColor = color;
+      ctx.shadowBlur = 8;
+    } else {
+      ctx.shadowBlur = 0;
+    }
+
     ctx.beginPath();
     for (let x = 0; x <= w; x += 2) {
       const t = x / escalaX;
@@ -2030,7 +2053,7 @@ class SignalGame {
     if (el) el.textContent = `Error: ${(err * 100).toFixed(1)}%`;
   }
 
-  finalizar(exito) {
+  finalizar(comprobadoManual = false) {
     if (this.terminado) return;
     this.terminado = true;
     clearInterval(this.timer);
@@ -2041,14 +2064,18 @@ class SignalGame {
     const exitoFinal = err <= this.tolerancia;
     const score = exitoFinal ? 100 : parseFloat(Math.max(0, 100 - err * 100).toFixed(2));
     const timeSpent = Minijuegos.tiempoTranscurrido(this.inicio);
+    
     const msg = this.container.querySelector('#mj-sg-msg');
     msg.className = 'mj-msg ' + (exitoFinal ? 'ok' : 'err');
     msg.textContent = exitoFinal
-      ? '🎉 ¡Señal igualada! Acertaste porque ajustaste correctamente amplitud, frecuencia y fase.'
-      : `⚠ Señal no coincide. Fallaste porque el error (${(err * 100).toFixed(1)}%) superó la tolerancia. Revisa amplitud, frecuencia y fase.`;
+      ? '🎉 ¡Señal igualada! Acertaste porque ajustaste correctamente los parámetros.'
+      : `⚠ Señal no coincide. Fallaste porque el error (${(err * 100).toFixed(1)}%) superó la tolerancia permitida.`;
+    
     msg.style.display = 'block';
     this.container.querySelector('#mj-sg-iniciar').style.display = 'none';
+    this.container.querySelector('#mj-sg-comprobar').style.display = 'none';
     this.container.querySelector('#mj-sg-reiniciar').style.display = 'block';
+    
     if (this.onComplete) this.onComplete({ success: exitoFinal, score, timeSpent });
   }
 
